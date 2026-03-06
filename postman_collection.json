@@ -1,0 +1,431 @@
+{
+  "info": {
+    "name": "Customer Data Pipeline",
+    "description": "Test collection for the Backend Developer Technical Assessment.\n\nStart with the Flask endpoints to verify mock data, then trigger ingestion, then query FastAPI.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "flask_url",
+      "value": "http://localhost:5000"
+    },
+    {
+      "key": "fastapi_url",
+      "value": "http://localhost:8000"
+    }
+  ],
+  "item": [
+    {
+      "name": "1 — Flask Mock Server",
+      "item": [
+        {
+          "name": "1.1 Health Check",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{flask_url}}/api/health",
+              "host": ["{{flask_url}}"],
+              "path": ["api", "health"]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Service is healthy', () => {",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body.status).to.eql('healthy');",
+                  "  pm.expect(body.service).to.eql('mock-server');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "1.2 List Customers (page 1, limit 5)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{flask_url}}/api/customers?page=1&limit=5",
+              "host": ["{{flask_url}}"],
+              "path": ["api", "customers"],
+              "query": [
+                { "key": "page", "value": "1" },
+                { "key": "limit", "value": "5" }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Returns 5 customers', () => {",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body.data).to.have.lengthOf(5);",
+                  "  pm.expect(body.page).to.eql(1);",
+                  "  pm.expect(body.limit).to.eql(5);",
+                  "  pm.expect(body.total).to.be.at.least(20);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "1.3 List Customers (page 2, limit 10)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{flask_url}}/api/customers?page=2&limit=10",
+              "host": ["{{flask_url}}"],
+              "path": ["api", "customers"],
+              "query": [
+                { "key": "page", "value": "2" },
+                { "key": "limit", "value": "10" }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Page 2 returns correct data', () => {",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body.data).to.have.lengthOf(10);",
+                  "  pm.expect(body.page).to.eql(2);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "1.4 List Customers (default pagination)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{flask_url}}/api/customers",
+              "host": ["{{flask_url}}"],
+              "path": ["api", "customers"]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Defaults to page=1 limit=10', () => {",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body.page).to.eql(1);",
+                  "  pm.expect(body.limit).to.eql(10);",
+                  "  pm.expect(body.data.length).to.be.at.most(10);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "1.5 Get Single Customer (CUST-001)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{flask_url}}/api/customers/CUST-001",
+              "host": ["{{flask_url}}"],
+              "path": ["api", "customers", "CUST-001"]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Returns CUST-001', () => {",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body.customer_id).to.eql('CUST-001');",
+                  "  pm.expect(body.first_name).to.be.a('string');",
+                  "  pm.expect(body.email).to.be.a('string');",
+                  "  pm.expect(body.account_balance).to.be.a('number');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "1.6 Get Customer — 404 Not Found",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{flask_url}}/api/customers/INVALID-999",
+              "host": ["{{flask_url}}"],
+              "path": ["api", "customers", "INVALID-999"]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 404', () => pm.response.to.have.status(404));",
+                  "pm.test('Error message returned', () => {",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body.error).to.eql('Customer not found');",
+                  "  pm.expect(body.customer_id).to.eql('INVALID-999');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "2 — FastAPI Pipeline Service",
+      "item": [
+        {
+          "name": "2.1 Health Check",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{fastapi_url}}/api/health",
+              "host": ["{{fastapi_url}}"],
+              "path": ["api", "health"]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Service healthy with DB connected', () => {",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body.status).to.eql('healthy');",
+                  "  pm.expect(body.service).to.eql('pipeline-service');",
+                  "  pm.expect(body.database).to.eql('connected');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "2.2 Trigger Ingestion",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{fastapi_url}}/api/ingest",
+              "host": ["{{fastapi_url}}"],
+              "path": ["api", "ingest"]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Ingestion successful', () => {",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body.status).to.eql('success');",
+                  "  pm.expect(body.records_processed).to.be.at.least(20);",
+                  "  // Save count for idempotency check",
+                  "  pm.collectionVariables.set('first_ingest_count', body.records_processed);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "2.3 List Customers from DB (page 1, limit 5)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{fastapi_url}}/api/customers?page=1&limit=5",
+              "host": ["{{fastapi_url}}"],
+              "path": ["api", "customers"],
+              "query": [
+                { "key": "page", "value": "1" },
+                { "key": "limit", "value": "5" }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Returns paginated DB results', () => {",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body.data).to.have.lengthOf(5);",
+                  "  pm.expect(body.total).to.be.at.least(20);",
+                  "  pm.expect(body.page).to.eql(1);",
+                  "  pm.expect(body.limit).to.eql(5);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "2.4 Get Single Customer from DB (CUST-001)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{fastapi_url}}/api/customers/CUST-001",
+              "host": ["{{fastapi_url}}"],
+              "path": ["api", "customers", "CUST-001"]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Returns correct customer', () => {",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body.customer_id).to.eql('CUST-001');",
+                  "  pm.expect(body.first_name).to.be.a('string');",
+                  "  pm.expect(body.email).to.be.a('string');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "2.5 Get Customer from DB — 404",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{fastapi_url}}/api/customers/DOES-NOT-EXIST",
+              "host": ["{{fastapi_url}}"],
+              "path": ["api", "customers", "DOES-NOT-EXIST"]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 404', () => pm.response.to.have.status(404));",
+                  "pm.test('Error detail returned', () => {",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body.detail).to.eql('Customer not found');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "3 — Idempotency Test",
+      "item": [
+        {
+          "name": "3.1 Second Ingestion (should not duplicate)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{fastapi_url}}/api/ingest",
+              "host": ["{{fastapi_url}}"],
+              "path": ["api", "ingest"]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Same record count (upsert, no duplicates)', () => {",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body.status).to.eql('success');",
+                  "  const firstCount = pm.collectionVariables.get('first_ingest_count');",
+                  "  if (firstCount) {",
+                  "    pm.expect(body.records_processed).to.eql(parseInt(firstCount));",
+                  "  }",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "3.2 Verify Total Unchanged",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{fastapi_url}}/api/customers?page=1&limit=100",
+              "host": ["{{fastapi_url}}"],
+              "path": ["api", "customers"],
+              "query": [
+                { "key": "page", "value": "1" },
+                { "key": "limit", "value": "100" }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('No duplicates — total matches data length', () => {",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body.total).to.eql(body.data.length);",
+                  "  pm.expect(body.total).to.be.at.least(20);",
+                  "  // Verify no duplicate customer_ids",
+                  "  const ids = body.data.map(c => c.customer_id);",
+                  "  const uniqueIds = [...new Set(ids)];",
+                  "  pm.expect(ids.length).to.eql(uniqueIds.length);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
